@@ -276,8 +276,8 @@ export default function Home() {
               <div className="mb-8 flex items-start justify-between gap-4 border-b border-slate-100 pb-6">
                 <div>
                   <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-700"><Sparkles size={13} /> Start a conversation</div>
-                  <h3 className="font-heading text-3xl font-semibold tracking-[-0.045em] text-slate-900 sm:text-4xl" data-testid="contact-form-title">Send an enquiry</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-500">Share a few details and our team will be in touch.</p>
+                  <h3 className="font-heading text-3xl font-semibold tracking-[-0.045em] sm:text-4xl" style={{ color: "#0f172a" }} data-testid="contact-form-title">Send an enquiry</h3>
+                  <p className="mt-2 text-sm leading-6" style={{ color: "#475569" }}>Share a few details and our team will be in touch.</p>
                 </div>
                 <span className="hidden rounded-xl bg-slate-50 px-3 py-2 font-mono text-[10px] tracking-[0.12em] text-slate-400 sm:inline-flex" data-testid="contact-form-reference">ZZZOR—01</span>
               </div>
