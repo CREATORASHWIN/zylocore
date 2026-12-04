@@ -1,195 +1,3 @@
-import { useEffect, useRef, useState, type FormEvent, type CSSProperties, type ReactNode } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { AnimatePresence, motion } from "motion/react";
-import { toast, Toaster } from "sonner";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Bot, BrainCircuit, Building2, Check, ChevronRight, CircleDot, Cloud, Code2, Database, Factory, Gauge, Globe2, GraduationCap, HardHat, HeartPulse, Layers3, Landmark, LockKeyhole, Mail, MapPin, Menu, Network, Phone, Server, ShieldCheck, ShoppingBag, Sparkles, Truck, Workflow, X, Zap, type LucideIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { apiPost } from "@/lib/api";
-
-interface Enquiry { id: string; full_name: string; company: string; email: string; phone: string; service_required: string; message: string; reference_number: string; created_at: string; }
-interface EnquiryCreate { full_name: string; company: string; email: string; phone: string; service_required: string; message: string; }
-type IconType = LucideIcon;
-interface ServiceDefinition { number: string; title: string; description: string; overview: string; icon: IconType; items: string[]; deliverables: string[]; outcomes: string[]; accent: string; }
-interface TechnologyDefinition { label: string; technologies: string[]; summary: string; useCases: string[]; }
-interface CaseStudyDefinition { number: string; industry: string; title: string; description: string; result: string; challenge: string; solution: string; implementation: string[]; }
-interface IndustryDefinition { title: string; icon: IconType; detail: string; system: string; signal: string; accent: string; }
-
-const navItems = [["Home", "home"], ["About", "about"], ["Services", "services"], ["Solutions", "solutions"], ["Industries", "industries"], ["Technologies", "technologies"], ["Projects", "projects"], ["Contact", "contact"]] as const;
-const services: ServiceDefinition[] = [
-  { number: "01", title: "IT Infrastructure", description: "Resilient foundations for teams that cannot afford downtime.", overview: "We design, modernize, and operate the core network, compute, and workplace systems your business depends on every day.", icon: Server, items: ["Network design", "Server infrastructure", "IT support", "Infrastructure monitoring"], deliverables: ["Infrastructure audit and roadmap", "Network and server architecture", "Monitoring and capacity dashboards", "Operations documentation"], outcomes: ["Higher availability", "Faster issue resolution", "Predictable operating costs"], accent: "cyan" },
-  { number: "02", title: "Cybersecurity", description: "Proactive defense designed around your highest-value assets.", overview: "We reduce exposure across users, endpoints, networks, and cloud environments with layered controls and continuous visibility.", icon: ShieldCheck, items: ["Firewall solutions", "Network security", "Threat detection", "Security monitoring"], deliverables: ["Risk and vulnerability assessment", "Zero-trust security architecture", "Detection and response playbooks", "Security posture reporting"], outcomes: ["Reduced attack surface", "Faster threat containment", "Clear compliance evidence"], accent: "blue" },
-  { number: "03", title: "Cloud Solutions", description: "Flexible, observable cloud platforms built to scale with confidence.", overview: "We create secure cloud foundations, migrate priority workloads, and make cost, performance, and resilience visible.", icon: Cloud, items: ["Cloud migration", "Cloud infrastructure", "Backup & recovery", "Cloud security"], deliverables: ["Cloud readiness assessment", "Landing zone and guardrails", "Migration waves and cutover plan", "Cost and performance controls"], outcomes: ["Faster provisioning", "Elastic scale", "Improved recovery readiness"], accent: "violet" },
-  { number: "04", title: "Artificial Intelligence", description: "Practical intelligence that turns operations into an advantage.", overview: "We identify high-value AI use cases and build governed assistants, automations, and intelligence layers around trusted business data.", icon: BrainCircuit, items: ["AI solutions", "Intelligent automation", "AI assistants", "Data intelligence"], deliverables: ["AI opportunity roadmap", "Secure proof of concept", "Knowledge and data pipelines", "Governance and adoption plan"], outcomes: ["Less repetitive work", "Faster decisions", "Better customer response"], accent: "cyan" },
-  { number: "05", title: "Software Development", description: "Purpose-built platforms that make complex work feel simple.", overview: "We design and engineer secure web, mobile, and enterprise software around real workflows and measurable business goals.", icon: Code2, items: ["Web applications", "Mobile applications", "Enterprise software", "Custom platforms"], deliverables: ["Product discovery and UX", "Scalable application architecture", "API and systems integration", "Release and support plan"], outcomes: ["Faster digital delivery", "Lower process friction", "A platform you own"], accent: "blue" },
-  { number: "06", title: "Digital Transformation", description: "A clear path from legacy friction to connected growth.", overview: "We turn transformation into a sequenced portfolio of process, platform, data, and operating-model improvements.", icon: Workflow, items: ["Business automation", "Process optimization", "Digital strategy", "Technology consulting"], deliverables: ["Current-state assessment", "Target operating model", "Transformation roadmap", "Change and value scorecard"], outcomes: ["Simpler operations", "Visible return on investment", "Sustainable adoption"], accent: "violet" },
-  { number: "07", title: "Managed IT Services", description: "Always-on expertise that keeps your teams productive and protected.", overview: "Our managed service combines proactive monitoring, responsive support, device care, and technology governance in one accountable operation.", icon: Gauge, items: ["24/7 service desk", "Device management", "Proactive monitoring", "IT governance"], deliverables: ["Service catalogue and SLAs", "Monitoring and support coverage", "Asset and lifecycle management", "Monthly service reviews"], outcomes: ["Less user downtime", "Stable service quality", "A predictable IT function"], accent: "cyan" },
-  { number: "08", title: "Data & Analytics", description: "Trusted data foundations that make every decision more informed.", overview: "We connect fragmented data, improve its quality, and deliver practical dashboards and predictive insights to the people who need them.", icon: Database, items: ["Data engineering", "BI dashboards", "Real-time insights", "Data governance"], deliverables: ["Data landscape assessment", "Modern warehouse or lakehouse", "Executive and operational dashboards", "Quality and governance controls"], outcomes: ["One trusted view", "Faster reporting", "Actionable performance signals"], accent: "blue" },
-  { number: "09", title: "Business Continuity", description: "Recovery plans and protected data for when resilience matters most.", overview: "We protect critical workloads with tested backup, recovery, and continuity plans designed around business impact—not just infrastructure.", icon: LockKeyhole, items: ["Immutable backup", "Disaster recovery", "Recovery testing", "Continuity planning"], deliverables: ["Business impact assessment", "Backup and recovery architecture", "Recovery runbooks", "Scheduled resilience exercises"], outcomes: ["Lower recovery risk", "Protected critical data", "Confident incident response"], accent: "violet" },
-  { number: "10", title: "DevOps & Automation", description: "Faster delivery through repeatable engineering and intelligent operations.", overview: "We connect development, infrastructure, security, and operations with reliable pipelines and automation that reduce manual friction.", icon: Workflow, items: ["CI/CD pipelines", "Infrastructure as code", "Release automation", "Observability"], deliverables: ["Delivery pipeline design", "Infrastructure automation", "Release governance", "Operational dashboards"], outcomes: ["Faster releases", "Fewer deployment errors", "Better engineering visibility"], accent: "cyan" },
-  { number: "11", title: "IoT & Edge Computing", description: "Connect devices, sites, and real-world operations in real time.", overview: "We build secure edge architectures that collect, process, and act on operational signals close to where the work happens.", icon: Network, items: ["Device connectivity", "Edge gateways", "Telemetry", "Remote monitoring"], deliverables: ["Edge architecture", "Device integration", "Telemetry pipelines", "Secure remote operations"], outcomes: ["Real-time visibility", "Lower latency", "Smarter field operations"], accent: "blue" },
-  { number: "12", title: "IT Consulting & Architecture", description: "Clear technical direction for complex technology decisions.", overview: "We turn ambiguous technology challenges into practical architecture, roadmaps, standards, and decisions your team can execute.", icon: Layers3, items: ["Architecture reviews", "Technology roadmaps", "Vendor strategy", "IT governance"], deliverables: ["Current-state assessment", "Target architecture", "Technology roadmap", "Governance framework"], outcomes: ["Better decisions", "Reduced technical risk", "Aligned technology investment"], accent: "violet" },
-];
-const industries: IndustryDefinition[] = [
-  { title: "Healthcare", icon: HeartPulse, detail: "Secure patient platforms & connected operations", system: "Clinical network", signal: "Protected care data", accent: "#168bff" },
-  { title: "Banking & Finance", icon: Landmark, detail: "Resilient systems & risk intelligence", system: "Financial trust mesh", signal: "Identity verified", accent: "#60a5fa" },
-  { title: "Manufacturing", icon: Factory, detail: "Smart production & industrial visibility", system: "Industrial digital twin", signal: "Line health 98.7%", accent: "#a78bfa" },
-  { title: "Logistics", icon: Truck, detail: "Real-time networks & fleet intelligence", system: "Fleet control plane", signal: "Routes synchronized", accent: "#0878e8" },
-  { title: "Retail", icon: ShoppingBag, detail: "Omnichannel experiences & demand signals", system: "Commerce intelligence", signal: "Demand signal live", accent: "#818cf8" },
-  { title: "Education", icon: GraduationCap, detail: "Accessible learning & campus cloud", system: "Learning cloud", signal: "Campus connected", accent: "#38bdf8" },
-  { title: "Construction", icon: HardHat, detail: "Project control & field connectivity", system: "Project digital twin", signal: "Site telemetry live", accent: "#c084fc" },
-  { title: "Government", icon: Globe2, detail: "Trusted digital services & data security", system: "Sovereign services", signal: "Trust layer active", accent: "#2dd4bf" },
-  { title: "Energy", icon: Zap, detail: "Operational resilience & smart monitoring", system: "Smart grid control", signal: "Grid balanced", accent: "#facc15" },
-];
-const technologyGroups: TechnologyDefinition[] = [
-  { label: "Cloud", technologies: ["AWS", "Azure", "GCP"], summary: "Secure public, private, and hybrid cloud foundations designed for scale, governance, and cost visibility.", useCases: ["Landing zones", "Workload migration", "Cloud-native modernization"] },
-  { label: "AI", technologies: ["LLM Ops", "Computer Vision", "ML Studio"], summary: "Governed AI capabilities that connect trusted data to assistants, prediction, and intelligent automation.", useCases: ["Enterprise copilots", "Document intelligence", "Predictive operations"] },
-  { label: "Cybersecurity", technologies: ["Zero Trust", "SIEM", "SOC 24/7"], summary: "Layered protection and continuous detection across identity, endpoint, network, application, and cloud.", useCases: ["Security modernization", "Threat detection", "Compliance readiness"] },
-  { label: "Networking", technologies: ["SD-WAN", "SASE", "Edge"], summary: "High-performance connectivity that securely connects people, sites, devices, cloud platforms, and data.", useCases: ["Branch modernization", "Secure remote access", "Network observability"] },
-  { label: "Databases", technologies: ["SQL", "NoSQL", "Lakehouse"], summary: "Reliable transactional and analytical data platforms with the right model, performance, and governance.", useCases: ["Data consolidation", "Real-time analytics", "Platform optimization"] },
-  { label: "DevOps", technologies: ["CI/CD", "Kubernetes", "IaC"], summary: "Automated delivery systems that help engineering teams release safely, consistently, and quickly.", useCases: ["Platform engineering", "Release automation", "Environment consistency"] },
-  { label: "Web", technologies: ["React", "TypeScript", "APIs"], summary: "Accessible, high-performance digital experiences backed by scalable service and integration layers.", useCases: ["Customer portals", "Enterprise applications", "Commerce platforms"] },
-  { label: "Mobile", technologies: ["iOS", "Android", "Cross-platform"], summary: "Secure mobile products that make essential workflows available wherever users need to work.", useCases: ["Field operations", "Customer applications", "Executive mobility"] },
-  { label: "Automation", technologies: ["RPA", "Workflows", "Integrations"], summary: "Connected workflows that remove repetitive handoffs and keep information moving between teams and systems.", useCases: ["Process orchestration", "Back-office automation", "System integration"] },
-];
-const caseStudies: CaseStudyDefinition[] = [
-  { number: "01", industry: "Healthcare", title: "Connected care platform", description: "A resilient data layer for a regional care network.", result: "35% faster coordination", challenge: "Care teams were working across disconnected systems, creating delays, duplicate entry, and limited operational visibility.", solution: "Zylo Core designed a secure integration and data platform that connected clinical, scheduling, and operational workflows through governed APIs.", implementation: ["Mapped critical care journeys", "Built a secure integration layer", "Delivered live operational dashboards", "Introduced monitored phased rollout"] },
-  { number: "02", industry: "Financial Services", title: "Trust infrastructure", description: "A zero-trust operating model for a growing fintech.", result: "60% less incident risk", challenge: "Rapid growth created inconsistent access controls, fragmented security tooling, and limited evidence for audit teams.", solution: "We introduced identity-first controls, consolidated security telemetry, and established repeatable detection and response operations.", implementation: ["Assessed identity and asset exposure", "Implemented zero-trust access", "Centralized detection signals", "Created response and audit playbooks"] },
-  { number: "03", industry: "Manufacturing", title: "Factory intelligence", description: "Live visibility across a complex production network.", result: "22% more uptime", challenge: "Production data was trapped in separate lines and legacy systems, leaving teams to react after downtime had already occurred.", solution: "We connected edge signals to a cloud analytics layer that surfaced equipment health, bottlenecks, and maintenance priorities in real time.", implementation: ["Connected priority production assets", "Normalized operational signals", "Built role-based dashboards", "Added predictive maintenance alerts"] },
-];
-const advantages: { title: string; detail: string; icon: IconType }[] = [
-  { title: "Experienced IT Professionals", detail: "Senior operators who understand the business behind the brief.", icon: Gauge }, { title: "Enterprise-Grade Security", detail: "Security is designed in from the first architecture sketch.", icon: LockKeyhole }, { title: "Innovative Technology", detail: "Modern tools applied with discipline, not novelty for novelty's sake.", icon: Sparkles }, { title: "Scalable Solutions", detail: "Systems that keep pace as your ambition and complexity grow.", icon: Layers3 }, { title: "24/7 Support", detail: "A responsive partner watching the signals when your team is offline.", icon: Network }, { title: "Customer-Focused Approach", detail: "Clear communication, measurable outcomes, no black boxes.", icon: CircleDot },
-];
-const processSteps = ["Discover", "Analyze", "Design", "Implement", "Secure", "Optimize"];
-const sectionVariants = { hidden: { opacity: 0, y: 26 }, visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: "easeOut" as const } } };
-
-function SectionIntro({ eyebrow, title, copy, align = "left" }: { eyebrow: string; title: string; copy: string; align?: "left" | "center" }) {
-  const slug = eyebrow.toLowerCase().replaceAll(" ", "-");
-  return <motion.div variants={sectionVariants} initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} className={align === "center" ? "mx-auto max-w-3xl text-center" : "max-w-3xl"} data-testid={`section-intro-${slug}`}><p className="mb-4 font-mono text-[10px] font-semibold uppercase tracking-[0.28em] text-blue-400" data-testid={`section-eyebrow-${slug}`}>{eyebrow}</p><h2 className="font-heading text-[clamp(2.75rem,5.4vw,5.5rem)] font-bold leading-[0.98] tracking-[-0.055em] text-white" data-testid={`section-title-${slug}`}>{title}</h2><p className="mt-6 max-w-2xl text-base leading-8 text-slate-400 sm:text-lg" data-testid={`section-copy-${slug}`}>{copy}</p></motion.div>;
-}
-
-function AnimatedMetric({ value, suffix = "" }: { value: number; suffix?: string }) {
-  const [count, setCount] = useState(0);
-  const metricRef = useRef<HTMLSpanElement | null>(null);
-
-  useEffect(() => {
-    const element = metricRef.current;
-    if (!element) return;
-
-    let timer: number | undefined;
-    let current = 0;
-    let hasStarted = false;
-
-    const startCounting = () => {
-      if (hasStarted) return;
-      hasStarted = true;
-      const duration = 2400;
-      const interval = Math.max(18, duration / value);
-      timer = window.setInterval(() => {
-        current += 1;
-        setCount(current);
-        if (current >= value && timer !== undefined) {
-          window.clearInterval(timer);
-        }
-      }, interval);
-    };
-
-    if (typeof IntersectionObserver === "undefined") {
-      startCounting();
-      return () => { if (timer !== undefined) window.clearInterval(timer); };
-    }
-
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        startCounting();
-        observer.disconnect();
-      }
-    }, { threshold: 0.35 });
-
-    observer.observe(element);
-    return () => {
-      observer.disconnect();
-      if (timer !== undefined) window.clearInterval(timer);
-    };
-  }, [value]);
-
-  return <span ref={metricRef} aria-label={`${value}${suffix}`}>{count}{suffix}</span>;
-}
-
-const heroCapabilities = [
-  { label: "Cloud", icon: Cloud, top: "19%", left: "0%", color: "#f59e0b", motion: [0, -10, 0] },
-  { label: "Secure", icon: ShieldCheck, top: "18%", left: "82%", color: "#fb923c", motion: [0, 8, 0] },
-  { label: "Compute", icon: Server, top: "49%", left: "0%", color: "#fbbf24", motion: [0, 5, 0] },
-  { label: "AI Core", icon: BrainCircuit, top: "69%", left: "82%", color: "#fb923c", motion: [0, -8, 0] },
-  { label: "Network", icon: Network, top: "43%", left: "83%", color: "#f59e0b", motion: [0, 7, 0] },
-  { label: "Data", icon: Database, top: "86%", left: "23%", color: "#fbbf24", motion: [0, -7, 0] },
-  { label: "Automation", icon: Workflow, top: "2%", left: "37%", color: "#fb923c", motion: [0, 4, 0] },
-  { label: "Defense", icon: LockKeyhole, top: "34%", left: "0%", color: "#fbbf24", motion: [0, -6, 0] },
-  { label: "DevOps", icon: Code2, top: "31%", left: "83%", color: "#fb923c", motion: [0, -7, 0] },
-  { label: "IoT", icon: Network, top: "87%", left: "64%", color: "#f59e0b", motion: [0, 7, 0] },
-  { label: "Edge", icon: Zap, top: "70%", left: "0%", color: "#fb923c", motion: [0, -4, 0] },
-] as const;
-
-function NetworkSphere() {
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  return <motion.div className="sphere-stage relative mx-auto aspect-square w-full max-w-[320px] sm:max-w-[420px] lg:max-w-[490px]" animate={{ y: [0, -8, 0] }} transition={{ duration: 7.5, repeat: Infinity, ease: "easeInOut" }} onPointerMove={(event) => { const rect = event.currentTarget.getBoundingClientRect(); setTilt({ x: ((event.clientY - rect.top) / rect.height - 0.5) * -10, y: ((event.clientX - rect.left) / rect.width - 0.5) * 10 }); }} onPointerLeave={() => setTilt({ x: 0, y: 0 })} data-testid="hero-network-sphere">
-    <div className="hero-hex-field" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></div><motion.div className="sphere-core" animate={{ rotate: 360 }} transition={{ duration: 3.6, repeat: Infinity, ease: "linear" }} style={{ rotateX: tilt.x, rotateY: tilt.y }}>
-      <div className="sphere-ring ring-one" /><div className="sphere-ring ring-two" /><div className="sphere-ring ring-three" /><div className="sphere-ring ring-four" />
-      <div className="sphere-grid" /><div className="sphere-glow" />
-      <div className="sphere-node node-a" /><div className="sphere-node node-b" /><div className="sphere-node node-c" /><div className="sphere-node node-d" />
-      <div className="sphere-logo-mark"><img src="/zylo-core-mark.png" alt="Zylo Core mark" /></div>
-    </motion.div>
-    {heroCapabilities.map(({ label, icon: Icon, top, left, color, motion: floatMotion }, index) => <motion.button type="button" key={label} onClick={() => label === "Secure" && window.dispatchEvent(new CustomEvent("open-security-layer"))} className="sphere-badge" style={{ top, left, "--badge-accent": color } as CSSProperties} animate={{ y: [...floatMotion] }} transition={{ duration: 2.1 + index * 0.16, repeat: Infinity, ease: "easeInOut" }} data-testid={`hero-${label.toLowerCase().replaceAll(" ", "-")}-node`}><Icon size={17} /><span>{label}</span></motion.button>)}
-    <span className="sphere-caption" data-testid="hero-sphere-caption">ZYLO CORE / 01 · LIVE SYSTEM</span>
-  </motion.div>;
-}
-
-function IndustryVisual({ industry, compact = false, testId }: { industry: IndustryDefinition; compact?: boolean; testId: string }) {
-  const Icon = industry.icon;
-  const particlePositions = [[14, 22], [78, 17], [85, 62], [22, 78], [52, 12], [63, 83], [8, 53], [91, 38]];
-  return <motion.div initial={{ opacity: 0.25, scale: 0.98, rotateY: -4 }} animate={{ opacity: 1, scale: 1, rotateY: 0 }} exit={{ opacity: 1, scale: 1, rotateY: 0, transition: { duration: 0 } }} transition={{ duration: 0.26, ease: "easeOut" }} className={`industry-visual-shell ${compact ? "industry-visual-compact" : ""}`} style={{ "--industry-accent": industry.accent } as CSSProperties} data-testid={testId}><div className="industry-grid-plane" /><div className="industry-light" /><div className="industry-orbit industry-orbit-one" /><div className="industry-orbit industry-orbit-two" /><div className="industry-orbit industry-orbit-three" /><div className="industry-beam industry-beam-one" /><div className="industry-beam industry-beam-two" />{particlePositions.map(([left, top], index) => <span key={`${industry.title}-${index}`} className="industry-particle" style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${index * -0.55}s` }} />)}<motion.div className="industry-core-object" animate={{ y: [0, -9, 0], rotateY: [-4, 4, -4] }} transition={{ duration: 6.5, repeat: Infinity, ease: "easeInOut" }}><div className="industry-core-back" /><div className="industry-core-face"><Icon size={compact ? 34 : 48} strokeWidth={1.25} /><span data-testid={`${testId}-system-label`}>{industry.system}</span></div><span className="industry-core-axis axis-one" /><span className="industry-core-axis axis-two" /></motion.div><div className="industry-network-nodes"><span /><span /><span /><span /><span /></div><div className="industry-visual-meta"><span data-testid={`${testId}-sector`}>{industry.title} / sector system</span><strong data-testid={`${testId}-signal`}><i />{industry.signal}</strong></div></motion.div>;
-}
-
-function SecurityLayerVisual({ selected, onSelect }: { selected: string; onSelect: (layer: string) => void }) {
-  const layers = [
-    ["Internet", "External traffic / identity requests", "#60a5fa", "Global traffic enters through controlled gateways and policy checks."],
-    ["Firewall", "Perimeter policy / segmentation", "#0878e8", "Blocks unwanted traffic, separates zones, and enforces network policy."],
-    ["Threat Detection", "Signals / anomaly analysis", "#f472b6", "Correlates events and flags suspicious behavior before it spreads."],
-    ["Zero Trust", "Verify every request", "#a78bfa", "Identity, device posture, and context are evaluated continuously."],
-    ["Encryption", "Data in transit / at rest", "#facc15", "Protects sensitive information with strong encryption and key controls."],
-    ["Data / AI", "Protected business intelligence", "#34d399", "Turns trusted security and business signals into safe decisions."],
-  ] as const;
-  const active = layers.find(([name]) => name === selected) ?? layers[1];
-  return <div className="security-visual" data-testid="security-layer-visual">
-    <div className="security-scanline" />
-    <div className="security-ring security-ring-a" /><div className="security-ring security-ring-b" /><div className="security-ring security-ring-c" />
-    <div className="security-center"><ShieldCheck size={42} strokeWidth={1.15} /><span>ZERO TRUST</span><small>LIVE DEFENSE MESH</small></div>
-    <div className="security-links">{layers.slice(0, -1).map(([name, , color], index) => <span key={name} className={`security-link security-link-${index + 1}`} style={{ "--security-color": color } as CSSProperties} />)}</div>
-    {layers.map(([name, sub, color]) => <button key={name} type="button" onClick={() => onSelect(name)} className={`security-node security-node-${name.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-")} ${selected === name ? "is-active" : ""}`} style={{ "--security-color": color } as CSSProperties}>
-      <span className="security-node-dot" /><strong>{name}</strong><small>{sub}</small>
-    </button>)}
-    <div className="security-detail" style={{ "--security-color": active[2] } as CSSProperties}>
-      <span className="font-mono text-[9px] uppercase tracking-[0.18em]">Selected layer</span>
-      <strong>{active[0]}</strong><p>{active[3]}</p>
-      <span className="security-pulse"><i /> Protection active</span>
-    </div>
-  </div>;
-}
-
-function AppButton({ children, onClick, variant = "primary", testId }: { children: ReactNode; onClick?: () => void; variant?: "primary" | "outline"; testId: string }) {
-  return <Button onClick={onClick} variant={variant === "primary" ? "default" : "outline"} className={variant === "primary" ? "group h-12 rounded-none border border-amber-400/60 bg-gradient-to-r from-amber-400 to-orange-400 px-5 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#17110a] shadow-[0_0_28px_rgba(245,158,11,0.16)] hover:from-amber-300 hover:to-orange-300" : "group h-12 rounded-none border-amber-200/25 bg-white/[0.025] px-5 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#fff4e5] hover:border-orange-400/70 hover:bg-orange-400/[0.08]"} data-testid={testId}>{children}<ArrowUpRight className="ml-3 size-4 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1" /></Button>;
-}
-
-function DetailDialog({ open, onClose, eyebrow, title, description, columns, primaryLabel, onPrimary, testId }: { open: boolean; onClose: () => void; eyebrow: string; title: string; description: string; columns: { title: string; items: string[] }[]; primaryLabel: string; onPrimary: () => void; testId: string }) {
-  return <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}><DialogContent showCloseButton={false} className="max-h-[88vh] max-w-3xl overflow-y-auto rounded-none border-blue-400/25 bg-[#070b15]/98 p-0 text-slate-100 shadow-[0_0_90px_rgba(8,120,232,0.16)] backdrop-blur-2xl" data-testid={testId}><div className="relative overflow-hidden border-b border-white/10 p-7 sm:p-10"><div className="tech-grid absolute inset-0 opacity-25" /><button onClick={onClose} className="absolute right-5 top-5 z-10 flex size-10 items-center justify-center border border-white/10 bg-black/20 text-slate-400 hover:border-blue-400/50 hover:text-blue-300" aria-label="Close details" data-testid={`${testId}-close-button`}><X size={17} /></button><DialogHeader className="relative pr-12"><p className="font-mono text-[10px] uppercase tracking-[0.24em] text-blue-400" data-testid={`${testId}-eyebrow`}>{eyebrow}</p><DialogTitle className="mt-4 font-heading text-3xl font-medium tracking-[-0.05em] text-white sm:text-5xl" data-testid={`${testId}-title`}>{title}</DialogTitle><DialogDescription className="mt-5 max-w-2xl text-sm leading-7 text-slate-400 sm:text-base" data-testid={`${testId}-description`}>{description}</DialogDescription></DialogHeader></div><div className="grid gap-0 sm:grid-cols-2" data-testid={`${testId}-content`}>{columns.map((column, columnIndex) => <div key={column.title} className={`p-7 sm:p-9 ${columnIndex === 0 ? "border-b border-white/10 sm:border-b-0 sm:border-r" : ""}`} data-testid={`${testId}-column-${columnIndex + 1}`}><h4 className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500" data-testid={`${testId}-column-${columnIndex + 1}-title`}>{column.title}</h4><div className="mt-5 space-y-3">{column.items.map((item, itemIndex) => <div key={item} className="flex items-start gap-3 text-sm leading-6 text-slate-300" data-testid={`${testId}-column-${columnIndex + 1}-item-${itemIndex + 1}`}><span className="mt-2 size-1.5 shrink-0 rounded-full bg-blue-400 shadow-[0_0_8px_#168bff]" />{item}</div>)}</div></div>)}</div><div className="flex flex-col gap-4 border-t border-white/10 bg-white/[0.02] p-7 sm:flex-row sm:items-center sm:justify-between sm:px-9"><p className="font-mono text-[9px] uppercase tracking-[0.18em] text-slate-600" data-testid={`${testId}-footer-note`}>Zylo Core / solution brief</p><Button onClick={onPrimary} className="group h-11 rounded-none bg-blue-400 px-5 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-slate-950 hover:bg-blue-300" data-testid={`${testId}-primary-button`}>{primaryLabel}<ArrowRight size={15} className="ml-3 transition-transform duration-300 group-hover:translate-x-1" /></Button></div></DialogContent></Dialog>;
-}
-
-export default function Home() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [selectedService, setSelectedService] = useState<ServiceDefinition | null>(null);
-  const [selectedTechnology, setSelectedTechnology] = useState<TechnologyDefinition | null>(null);
-  const [selectedProject, setSelectedProject] = useState<CaseStudyDefinition | null>(null);
-  const [activeIndustry, setActiveIndustry] = useState(0);
   const [securityLayer, setSecurityLayer] = useState("Firewall");
   const [form, setForm] = useState<EnquiryCreate>({ full_name: "", company: "", email: "", phone: "", service_required: "", message: "" });
   const enquiryMutation = useMutation({ mutationFn: (payload: EnquiryCreate) => apiPost<Enquiry>("/enquiries", payload), onSuccess: (enquiry) => { setForm({ full_name: "", company: "", email: "", phone: "", service_required: "", message: "" }); toast.success(`Enquiry received · ${enquiry.reference_number}`); }, onError: () => toast.error("We could not send your enquiry. Please try again.") });
@@ -223,7 +31,83 @@ export default function Home() {
 
     <section className="relative overflow-hidden border-b border-white/[0.06] py-24 sm:py-32" data-testid="cta-section"><div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(8,120,232,0.16),transparent_34%),radial-gradient(circle_at_90%_20%,rgba(139,92,246,0.12),transparent_26%)]" /><div className="cta-orbit absolute left-1/2 top-1/2 size-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-blue-400/10" /><div className="relative mx-auto max-w-7xl px-6 text-center md:px-12"><p className="font-mono text-[10px] uppercase tracking-[0.28em] text-blue-400" data-testid="cta-eyebrow">Next / Start here</p><h2 className="mx-auto mt-5 max-w-4xl font-heading text-5xl font-medium tracking-[-0.07em] text-white sm:text-7xl" data-testid="cta-headline">Ready to build<br /><span className="text-gradient">the future?</span></h2><p className="mx-auto mt-6 max-w-lg text-base leading-8 text-slate-400" data-testid="cta-copy">Let&apos;s create smarter, more secure and scalable technology solutions for your business.</p><div className="mt-9 flex flex-wrap justify-center gap-3"><AppButton onClick={() => scrollTo("contact")} testId="start-project-button">Start a Project</AppButton><AppButton onClick={() => scrollTo("contact")} variant="outline" testId="cta-contact-button">Contact Us</AppButton></div></div></section>
 
-    <section id="contact" className="relative py-24 sm:py-32" data-testid="contact-section"><div className="mx-auto max-w-7xl px-6 md:px-12"><div className="grid gap-16 lg:grid-cols-[0.78fr_1.22fr] lg:gap-24"><div><SectionIntro eyebrow="09 / Contact" title="Bring us the hard part." copy="Tell us where the system is under pressure. We will bring the right people, questions, and next move." /><div className="mt-12 space-y-6" data-testid="contact-details"><a href="mailto:hello@ganeshtech.example" className="flex items-center gap-4 text-sm text-slate-300 hover:text-blue-300" data-testid="contact-email"><span className="flex size-10 items-center justify-center border border-white/10 bg-white/[0.03]"><Mail size={16} className="text-blue-400" /></span>hello@ganeshtech.example</a><a href="tel:+918000000000" className="flex items-center gap-4 text-sm text-slate-300 hover:text-blue-300" data-testid="contact-phone"><span className="flex size-10 items-center justify-center border border-white/10 bg-white/[0.03]"><Phone size={16} className="text-blue-400" /></span>+91 800 000 0000</a><div className="flex items-center gap-4 text-sm text-slate-300" data-testid="contact-address"><span className="flex size-10 items-center justify-center border border-white/10 bg-white/[0.03]"><MapPin size={16} className="text-blue-400" /></span>Bengaluru · India / Global delivery</div><div className="flex items-center gap-4 text-sm text-slate-300" data-testid="contact-hours"><span className="flex size-10 items-center justify-center border border-white/10 bg-white/[0.03]"><CircleDot size={16} className="text-blue-400" /></span>Mon–Fri · 09:00–18:00 IST</div></div><div className="mt-12 border-l border-blue-400/40 pl-5" data-testid="contact-reference"><p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-500">Reference channel</p><p className="mt-2 font-mono text-sm tracking-[0.18em] text-blue-300">ZZZOR / ENQUIRE</p></div></div><form onSubmit={submitForm} className="border border-white/10 bg-white/[0.025] p-6 sm:p-10" data-testid="contact-form"><div className="mb-10 flex items-center justify-between border-b border-white/10 pb-5"><div><p className="font-mono text-[10px] uppercase tracking-[0.2em] text-blue-400">Start a conversation</p><h3 className="mt-2 font-heading text-2xl font-medium tracking-[-0.04em] text-white" data-testid="contact-form-title">Send an enquiry</h3></div><span className="font-mono text-[10px] text-slate-600" data-testid="contact-form-reference">ZZZOR—01</span></div><div className="grid gap-6 sm:grid-cols-2"><div><label htmlFor="full_name" className="form-label" data-testid="label-full-name">Full Name</label><input id="full_name" required value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} className="form-input" placeholder="Your name" data-testid="contact-full-name-input" /></div><div><label htmlFor="company" className="form-label" data-testid="label-company">Company</label><input id="company" required value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} className="form-input" placeholder="Company name" data-testid="contact-company-input" /></div><div><label htmlFor="email" className="form-label" data-testid="label-email">Email</label><input id="email" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="form-input" placeholder="you@company.com" data-testid="contact-email-input" /></div><div><label htmlFor="phone" className="form-label" data-testid="label-phone">Phone</label><input id="phone" required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="form-input" placeholder="+91 000 000 0000" data-testid="contact-phone-input" /></div><div className="sm:col-span-2"><label htmlFor="service_required" className="form-label" data-testid="label-service">Service Required</label><select id="service_required" required value={form.service_required} onChange={(e) => setForm({ ...form, service_required: e.target.value })} className="form-input" data-testid="contact-service-select"><option value="">Select a service</option>{services.map((service) => <option key={service.title} value={service.title}>{service.title}</option>)}</select></div><div className="sm:col-span-2"><label htmlFor="message" className="form-label" data-testid="label-message">Message</label><textarea id="message" required minLength={10} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="form-input min-h-32 resize-y" placeholder="What are you trying to make possible?" data-testid="contact-message-input" /></div></div><div className="mt-8 flex flex-col gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between"><p className="max-w-xs text-xs leading-5 text-slate-600" data-testid="contact-form-note">We keep your details private and use them only to respond to this enquiry.</p><Button type="submit" disabled={enquiryMutation.isPending} className="group h-12 rounded-none bg-blue-400 px-5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-950 hover:bg-blue-300" data-testid="contact-submit-button">{enquiryMutation.isPending ? "Sending…" : "Send Enquiry"}<ArrowRight size={16} className="ml-3 transition-transform duration-300 group-hover:translate-x-1" /></Button></div></form></div></div></section>
+    <section id="contact" className="relative py-24 sm:py-32" data-testid="contact-section">
+      <div className="mx-auto max-w-7xl px-6 md:px-12">
+        <div className="grid items-start gap-12 lg:grid-cols-[0.82fr_1.18fr] lg:gap-20">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.65, ease: "easeOut" }}
+          >
+            <SectionIntro
+              eyebrow="09 / Contact"
+              title="Bring us the hard part."
+              copy="Tell us where the system is under pressure. We will bring the right people, questions, and next move."
+            />
+            <div className="mt-12 grid gap-3" data-testid="contact-details">
+              <a href="mailto:hello@ganeshtech.example" className="group flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-sm text-slate-200 transition-all duration-300 hover:-translate-y-1 hover:border-blue-400/40 hover:bg-blue-400/[0.07]" data-testid="contact-email">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-blue-400/10 text-blue-300 transition-colors group-hover:bg-blue-400/20"><Mail size={19} /></span>
+                <span className="min-w-0"><span className="mb-1 block font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">Email us</span><span className="break-all">hello@ganeshtech.example</span></span>
+                <ArrowUpRight size={16} className="ml-auto shrink-0 text-slate-500 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-blue-300" />
+              </a>
+              <a href="tel:+918000000000" className="group flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-sm text-slate-200 transition-all duration-300 hover:-translate-y-1 hover:border-blue-400/40 hover:bg-blue-400/[0.07]" data-testid="contact-phone">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-blue-400/10 text-blue-300 transition-colors group-hover:bg-blue-400/20"><Phone size={19} /></span>
+                <span><span className="mb-1 block font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">Call our team</span>+91 800 000 0000</span>
+                <ArrowUpRight size={16} className="ml-auto shrink-0 text-slate-500 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-blue-300" />
+              </a>
+              <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-sm text-slate-200" data-testid="contact-address">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-blue-400/10 text-blue-300"><MapPin size={19} /></span>
+                <span><span className="mb-1 block font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">Location</span>Bengaluru · India / Global delivery</span>
+              </div>
+              <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-sm text-slate-200" data-testid="contact-hours">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-blue-400/10 text-blue-300"><CircleDot size={19} /></span>
+                <span><span className="mb-1 block font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">Working hours</span>Mon–Fri · 09:00–18:00 IST</span>
+              </div>
+            </div>
+            <div className="mt-8 flex items-center gap-3 border-l-2 border-blue-400/60 pl-5" data-testid="contact-reference">
+              <span className="flex size-9 items-center justify-center rounded-full bg-blue-400/10 text-blue-300"><ShieldCheck size={17} /></span>
+              <div><p className="font-mono text-[9px] uppercase tracking-[0.2em] text-slate-500">Reference channel</p><p className="mt-1 font-mono text-xs tracking-[0.16em] text-blue-300">ZZZOR / ENQUIRE</p></div>
+            </div>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.75, delay: 0.12, ease: "easeOut" }}
+            className="relative"
+          >
+            <div className="pointer-events-none absolute -inset-3 rounded-[2rem] bg-gradient-to-br from-blue-400/20 via-transparent to-violet-400/15 blur-2xl" />
+            <form onSubmit={submitForm} className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_24px_80px_rgba(2,12,27,0.24)] sm:p-9 lg:p-10" data-testid="contact-form">
+              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-500 via-cyan-400 to-violet-500" />
+              <div className="mb-8 flex items-start justify-between gap-4 border-b border-slate-100 pb-6">
+                <div>
+                  <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-700"><Sparkles size={13} /> Start a conversation</div>
+                  <h3 className="font-heading text-3xl font-semibold tracking-[-0.045em] text-slate-900 sm:text-4xl" data-testid="contact-form-title">Send an enquiry</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-500">Share a few details and our team will be in touch.</p>
+                </div>
+                <span className="hidden rounded-xl bg-slate-50 px-3 py-2 font-mono text-[10px] tracking-[0.12em] text-slate-400 sm:inline-flex" data-testid="contact-form-reference">ZZZOR—01</span>
+              </div>
+
+              <div className="grid gap-x-5 gap-y-5 sm:grid-cols-2">
+                <div><label htmlFor="full_name" className="mb-2 block text-xs font-semibold text-slate-700" data-testid="label-full-name">Full Name <span className="text-blue-600">*</span></label><input id="full_name" required value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm text-slate-900 outline-none transition-all duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10" placeholder="Your name" data-testid="contact-full-name-input" /></div>
+                <div><label htmlFor="company" className="mb-2 block text-xs font-semibold text-slate-700" data-testid="label-company">Company <span className="text-blue-600">*</span></label><input id="company" required value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm text-slate-900 outline-none transition-all duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10" placeholder="Company name" data-testid="contact-company-input" /></div>
+                <div><label htmlFor="email" className="mb-2 block text-xs font-semibold text-slate-700" data-testid="label-email">Business email <span className="text-blue-600">*</span></label><input id="email" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm text-slate-900 outline-none transition-all duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10" placeholder="you@company.com" data-testid="contact-email-input" /></div>
+                <div><label htmlFor="phone" className="mb-2 block text-xs font-semibold text-slate-700" data-testid="label-phone">Phone <span className="text-blue-600">*</span></label><input id="phone" required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm text-slate-900 outline-none transition-all duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10" placeholder="+91 000 000 0000" data-testid="contact-phone-input" /></div>
+                <div className="sm:col-span-2"><label htmlFor="service_required" className="mb-2 block text-xs font-semibold text-slate-700" data-testid="label-service">Service Required <span className="text-blue-600">*</span></label><select id="service_required" required value={form.service_required} onChange={(e) => setForm({ ...form, service_required: e.target.value })} className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm text-slate-700 outline-none transition-all duration-200 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10" data-testid="contact-service-select"><option value="">Select a service</option>{services.map((service) => <option key={service.title} value={service.title}>{service.title}</option>)}</select></div>
+                <div className="sm:col-span-2"><label htmlFor="message" className="mb-2 block text-xs font-semibold text-slate-700" data-testid="label-message">Project details <span className="text-blue-600">*</span></label><textarea id="message" required minLength={10} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="min-h-32 w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm text-slate-900 outline-none transition-all duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10" placeholder="What are you trying to make possible?" data-testid="contact-message-input" /></div>
+              </div>
+
+              <div className="mt-7 flex flex-col gap-4 border-t border-slate-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
+                <p className="max-w-xs text-xs leading-5 text-slate-500" data-testid="contact-form-note"><LockKeyhole size={13} className="mr-1 inline-block text-blue-600" /> Your details are private and used only to respond to this enquiry.</p>
+                <Button type="submit" disabled={enquiryMutation.isPending} className="group h-12 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 px-6 font-semibold text-white shadow-lg shadow-blue-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:from-blue-700 hover:to-blue-600 hover:shadow-xl hover:shadow-blue-600/25 disabled:cursor-not-allowed disabled:opacity-60" data-testid="contact-submit-button">{enquiryMutation.isPending ? "Sending…" : "Send Enquiry"}<ArrowRight size={17} className="ml-3 transition-transform duration-300 group-hover:translate-x-1" /></Button>
+              </div>
+            </form>
+          </motion.div>
+        </div>
+      </div>
+    </section>
 
     {selectedService && <DetailDialog open onClose={() => setSelectedService(null)} eyebrow={`${selectedService.number} / Service`} title={selectedService.title} description={selectedService.overview} columns={[{ title: "What we deliver", items: selectedService.deliverables }, { title: "Business outcomes", items: selectedService.outcomes }]} primaryLabel="Request this service" onPrimary={() => startEnquiry(selectedService.title)} testId="service-detail-dialog" />}
     {selectedTechnology && <DetailDialog open onClose={() => setSelectedTechnology(null)} eyebrow="Technology capability" title={selectedTechnology.label} description={selectedTechnology.summary} columns={[{ title: "Platforms & practices", items: selectedTechnology.technologies }, { title: "Best-fit use cases", items: selectedTechnology.useCases }]} primaryLabel="Talk to a specialist" onPrimary={() => startEnquiry("Digital Transformation")} testId="technology-detail-dialog" />}
