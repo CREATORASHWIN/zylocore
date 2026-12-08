@@ -720,7 +720,7 @@ export default function Home() {
           <div className="mb-3 flex size-12 items-center justify-center rounded-full border border-cyan-300/30 bg-cyan-300/10 text-cyan-300"><Check size={24} /></div>
           <DialogTitle className="text-2xl font-bold text-white">Thank you!</DialogTitle>
           <DialogDescription className="pt-2 text-sm leading-7 text-slate-200">
-            Your email draft has opened in Gmail. Please review it and press Send to submit your enquiry. Our team will contact you shortly after we receive your email.
+            Your email draft has opened in Gmail. Please review it and press Send to submit your enquiry. Our team will contact you shortly after we receive your email .
           </DialogDescription>
         </DialogHeader>
         <Button onClick={() => setThankYouOpen(false)} className="mt-4 h-11 w-full rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 font-semibold text-[#211405] hover:from-amber-300 hover:to-orange-300">Got it</Button>
